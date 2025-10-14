@@ -1,78 +1,72 @@
 'use client';
 
+import { verificationUrlStore } from '@/utils/storages/verificationUrl.store';
 import axios from 'axios';
 import { useRouter } from 'next/navigation';
 import React, { useState } from 'react';
 
 const Register: React.FC = () => {
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [firstName, setFirstName] = useState('');
-  const [lastName, setLastName] = useState('');
-  const [birthDate, setBirthDate] = useState('');
+  const [email, setEmail] = useState('');
   const [alertMsg, setAlertMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const router = useRouter();
-
-  const baseURL = process.env.NEXT_PUBLIC_BASE_URL;
+  const {setVerificationUrl} = verificationUrlStore()
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
-    setAlertMsg(null); // alertni tozalash
-
-    // Maydonlar bo'sh bo'lsa, xato xabarini ko'rsatish
-    if (!username || !password || !firstName || !lastName || !birthDate) {
-      setAlertMsg('Iltimos, barcha maydonlarni to\'ldiring');
+    setAlertMsg(null);
+  
+    if (!email) {
+      setAlertMsg('Iltimos, email kiriting');
       return;
     }
-
-    const registerData = {
-      username,
-      password,
-      firstName,
-      lastName,
-      birthDate,
-    };
-
-    setLoading(true); // Yuklanayotgan holat
-
+  
+    setLoading(true);
+  
     try {
-      const res = await axios.post(`${baseURL}/auth/register`, registerData, {
+      console.log(email)
+
+      const res = await axios.post(`http://localhost:3000/api/auth/send-otp`, { email }, {
         headers: { 'Content-Type': 'application/json' },
       });
-
-      const data = res.data;
-
-      if (data?.accessToken && data?.refreshToken) {
-        localStorage.setItem('AccessToken', data.accessToken);
-        localStorage.setItem('RefreshToken', data.refreshToken);
-        setAlertMsg('Ro\'yxatdan o\'tdingiz!');
-        router.push('/');
-      } else {
-        setAlertMsg(data?.message ?? 'Tizimdan noma\'lum javob olindi.');
+  
+      const { sessionToken,verificationUrl } = res.data;
+      console.log(res.data);
+      
+      
+      setVerificationUrl(verificationUrl)
+      if (sessionToken) {
+        localStorage.setItem('sessionToken', sessionToken);
       }
+      localStorage.setItem('email', email);
+  
+      router.push('/verify');
+  
     } catch (err: any) {
       if (axios.isAxiosError(err)) {
-        const msg = err.response?.data?.message || err.response?.data?.error || 'Server xatosi';
+        const msg =
+          err.response?.data?.message ||
+          err.response?.data?.error ||
+          'Server xatosi';
         setAlertMsg(msg);
       } else {
-        setAlertMsg('Noma\'lum xatolik yuz berdi.');
+        setAlertMsg('Nomaʼlum xatolik yuz berdi.');
       }
+      console.log(err)
     } finally {
-      setLoading(false); // Yuklash holatini tugatish
+      setLoading(false);
     }
   };
-
+  
   return (
     <div className="w-full h-screen flex items-center justify-center bg-gray-900">
       <div className="w-full max-w-sm bg-gray-800 text-white p-8 rounded-lg shadow-lg">
-        <h2 className="text-3xl font-semibold mb-6 text-center">Register</h2>
+        <h2 className="text-3xl font-semibold mb-6 text-center">Ro‘yxatdan o‘tish</h2>
 
-        {/* Chiroyli alert */}
         {alertMsg && (
           <div className="mb-4 p-3 rounded-md bg-red-700/90 border border-red-600 flex items-start justify-between">
             <div className="mr-2">
-              <strong className="block text-sm">Xato</strong>
+              <strong className="block text-sm">Xabar</strong>
               <p className="text-sm text-red-50 mt-1">{alertMsg}</p>
             </div>
             <button
@@ -86,96 +80,35 @@ const Register: React.FC = () => {
         )}
 
         <form onSubmit={handleRegister}>
-          {/* Username Input */}
           <div className="mb-4">
-            <label htmlFor="username" className="block text-sm font-medium text-gray-300">
-              Username
+            <label htmlFor="email" className="block text-sm font-medium text-gray-300">
+              Email
             </label>
             <input
-              type="text"
-              id="username"
+              type="email"
+              id="email"
               className="w-full mt-2 p-3 bg-gray-700 text-white border border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder="Enter your username"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="Emailingizni kiriting"
             />
           </div>
 
-          {/* Password Input */}
-          <div className="mb-4">
-            <label htmlFor="password" className="block text-sm font-medium text-gray-300">
-              Password
-            </label>
-            <input
-              type="password"
-              id="password"
-              className="w-full mt-2 p-3 bg-gray-700 text-white border border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter your password"
-            />
-          </div>
-
-          {/* First Name Input */}
-          <div className="mb-4">
-            <label htmlFor="firstName" className="block text-sm font-medium text-gray-300">
-              First Name
-            </label>
-            <input
-              type="text"
-              id="firstName"
-              className="w-full mt-2 p-3 bg-gray-700 text-white border border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              value={firstName}
-              onChange={(e) => setFirstName(e.target.value)}
-              placeholder="Enter your first name"
-            />
-          </div>
-
-          {/* Last Name Input */}
-          <div className="mb-4">
-            <label htmlFor="lastName" className="block text-sm font-medium text-gray-300">
-              Last Name
-            </label>
-            <input
-              type="text"
-              id="lastName"
-              className="w-full mt-2 p-3 bg-gray-700 text-white border border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              value={lastName}
-              onChange={(e) => setLastName(e.target.value)}
-              placeholder="Enter your last name"
-            />
-          </div>
-
-          {/* Birth Date Input */}
-          <div className="mb-4">
-            <label htmlFor="birthDate" className="block text-sm font-medium text-gray-300">
-              Birth Date
-            </label>
-            <input
-              type="date"
-              id="birthDate"
-              className="w-full mt-2 p-3 bg-gray-700 text-white border border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              value={birthDate}
-              onChange={(e) => setBirthDate(e.target.value)}
-            />
-          </div>
-
-          {/* Register Button */}
           <button
             type="submit"
             className="w-full py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
             disabled={loading}
           >
-            {loading ? 'Kuting...' : 'Register'}
+            {loading ? 'Kuting...' : 'Ro‘yxatdan o‘tish'}
           </button>
 
           <p className="text-[#cfcfcf] mt-4 text-center">
             Akkauntingiz bormi?{' '}
             <span
-              className="cursor-pointer hover:underline"
+              className="cursor-pointer hover:underline text-indigo-400"
               onClick={() => router.push('/login')}
             >
-              Hisobingizga kiring
+              Kirish
             </span>
           </p>
         </form>

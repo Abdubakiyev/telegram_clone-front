@@ -1,21 +1,20 @@
 'use client';
 
-import { Chat, ChatsProps } from '@/utils/types/types';
+import React, { useState } from 'react';
 import SearchIcon from '@mui/icons-material/Search';
-import axios from 'axios';
-import React, { useEffect, useState } from 'react';
+import { Chat, ChatsProps } from '@/utils/types/types';
+import { getAvatarUrl } from '@/utils/getAvatarUrl';
 
-
-
-
+// 🔹 Avatar bosh harflari uchun
 const getInitials = (name: string) => {
   return name
     .split(' ')
-    .map(word => word.charAt(0).toUpperCase())
+    .map((word) => word.charAt(0).toUpperCase())
     .slice(0, 2)
     .join('');
 };
 
+// 🔹 Avatar rangini aniqlash
 const getAvatarColor = (name: string) => {
   const colors = [
     'bg-red-500', 'bg-blue-500', 'bg-green-500', 'bg-yellow-500',
@@ -26,42 +25,7 @@ const getAvatarColor = (name: string) => {
 };
 
 const Chats: React.FC<ChatsProps> = ({ onChatSelect, selectedChatId }) => {
-  const [chats, setChats] = useState<Chat[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const baseURL = process.env.NEXT_PUBLIC_BASE_URL;
-
-  useEffect(() => {
-    const fetchChats = async () => {
-      try {
-        const token = localStorage.getItem('AccessToken');
-        const res = await axios.get(`${baseURL}/chats/all`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
-
-        const rawChats = res.data?.data || [];
-
-        const enriched = rawChats.map((chat: any) => ({
-          ...chat,
-          message: 'Salom!',
-          time: '2:57PM',
-          unread: Math.random() > 0.5 ? Math.floor(Math.random() * 10) : undefined,
-        }));
-
-        setChats(enriched);
-        setError(null);
-      } catch (error: any) {
-        if (error.response?.status === 404) {
-          setError('Chatlar mavjud emas');
-        } else {
-          setError('Chatlarni olishda xatolik!');
-        }
-      }
-    };
-
-    fetchChats();
-  }, [baseURL]);
+  const [chats, setChats] = useState<Chat[]>([]); // 🔹 Keyinchalik to‘ldiriladi
 
   const handleChatClick = (chat: Chat) => {
     onChatSelect(chat.id, chat);
@@ -69,6 +33,7 @@ const Chats: React.FC<ChatsProps> = ({ onChatSelect, selectedChatId }) => {
 
   return (
     <div className="w-full h-screen bg-gray-900 text-white flex flex-col">
+      {/* 🔍 Search panel */}
       <div className="px-4 pt-4 pb-2">
         <div className="relative">
           <input
@@ -80,14 +45,9 @@ const Chats: React.FC<ChatsProps> = ({ onChatSelect, selectedChatId }) => {
         </div>
       </div>
 
-      {error && (
-        <div className="w-full text-center py-4 bg-gray-700">
-          <p className="text-lg text-gray-300">{error}</p>
-        </div>
-      )}
-
+      {/* 💬 Chat ro‘yxati */}
       <div className="flex-1 overflow-y-auto">
-        {chats.length === 0 && !error ? (
+        {chats.length === 0 ? (
           <div className="w-full text-center py-4 bg-gray-700">
             <p className="text-lg text-gray-300">Chatlar mavjud emas</p>
           </div>
@@ -95,17 +55,23 @@ const Chats: React.FC<ChatsProps> = ({ onChatSelect, selectedChatId }) => {
           chats.map((chat) => (
             <div
               key={chat.id}
-              className={`flex items-center px-4 py-3 hover:bg-gray-700 transition cursor-pointer ${selectedChatId === chat.id ? 'bg-gray-700' : ''
-                }`}
+              className={`flex items-center px-4 py-3 hover:bg-gray-700 transition cursor-pointer ${
+                selectedChatId === chat.id ? 'bg-gray-700' : ''
+              }`}
               onClick={() => handleChatClick(chat)}
             >
+              {/* 🧑 Avatar */}
               <div className="relative">
-                <div className={`w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-sm overflow-hidden ${chat.avatar ? 'bg-gray-600' : getAvatarColor(chat.name)}`}>
+                <div
+                  className={`w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-sm overflow-hidden ${
+                    chat.avatar ? 'bg-gray-600' : getAvatarColor(chat.name)
+                  }`}
+                >
                   {chat.avatar ? (
                     <img
-                      src={chat.avatar}
+                      src={getAvatarUrl(chat.avatar)}
                       alt={chat.name}
-                      className="w-full h-full object-cover rounded-full"
+                      className="w-12 h-12 object-cover rounded-full"
                     />
                   ) : (
                     <span>{getInitials(chat.name)}</span>
@@ -113,6 +79,7 @@ const Chats: React.FC<ChatsProps> = ({ onChatSelect, selectedChatId }) => {
                 </div>
               </div>
 
+              {/* 🗨️ Chat ma'lumotlari */}
               <div className="flex-1 ml-3 border-b border-gray-700 pb-2">
                 <div className="flex justify-between items-start">
                   <p className="font-semibold text-white text-sm truncate">{chat.name}</p>

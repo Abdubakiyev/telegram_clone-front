@@ -6,6 +6,7 @@ import MenuIcon from '@mui/icons-material/Menu';
 import PersonIcon from '@mui/icons-material/Person';
 import SettingsIcon from '@mui/icons-material/Settings';
 import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
 
 type NavItem = {
   id: string;
@@ -23,20 +24,28 @@ const navItems: NavItem[] = [
 
 const Folder: React.FC = () => {
   const [activeId, setActiveId] = useState<string>('all');
+  const router = useRouter();
+
+  const handleClick = (id: string) => {
+    setActiveId(id);
+    if (id === 'settings') {
+      router.push('/edit-profile'); 
+    }
+  };
 
   return (
     <div className="h-screen w-20 bg-gray-900 text-white flex flex-col items-center py-6 gap-4 fixed left-0 top-0">
       {navItems.map((item) => (
         <div
           key={item.id}
-          onClick={() => setActiveId(item.id)}
+          onClick={() => handleClick(item.id)}
           className={`flex flex-col items-center gap-1 p-2 rounded-md cursor-pointer transition-all
             ${activeId === item.id
               ? 'bg-white/40 text-white'
               : 'text-gray-300 hover:bg-gray-700 hover:text-white'}`}
         >
           <div className="w-6 h-6 flex items-center justify-center">{item.icon}</div>
-          {item.id && (
+          {item.label && (
             <span className="text-[10px] text-center">{item.label}</span>
           )}
         </div>
